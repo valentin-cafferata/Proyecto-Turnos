@@ -6,7 +6,8 @@ API REST de gestión de turnos (clases y reservas) con Express 5. Código, mensa
 
 - `npm run dev` — levanta el servidor con nodemon en `http://localhost:3000` (o el `PORT` del `.env`).
 - `npm start` — levanta el servidor sin recarga automática (`node src/server.js`).
-- `npm test` — corre `node --env-file=.env.test --test --test-concurrency=1`. Los archivos de `test/` están vacíos: por ahora da verde sin probar nada. Los tests reales se están escribiendo.
+- `npm test` — corre los tests de integración con `node --env-file=.env.test --test --test-concurrency=1 "test/**/*.test.js"`. Requiere Docker/MySQL arriba y la base `Proyecto_Turnos_test` creada con `database/schema.sql`.
+- `npm run test:watch` — igual que `npm test` pero re-ejecuta al guardar.
 - No hay lint/format/typecheck. Verificar un cambio = levantar el server y probar los endpoints (`GET /` responde un healthcheck).
 
 ## Estado actual (no asumir lo contrario)
@@ -15,6 +16,8 @@ API REST de gestión de turnos (clases y reservas) con Express 5. Código, mensa
 - `docker-compose.yml` levanta MySQL 8.4 leyendo `DB_PORT`, `DB_PASSWORD` y `DB_NAME` del `.env`. Requiere Docker Desktop corriendo y **no** monta `database/schema.sql`: hay que aplicarlo a mano.
 - El server local puede estar corriendo con `node src/server.js` (sin recarga automática): reiniciarlo para que tome cambios.
 - `src/app.js` exporta `app` (sin `listen`) para poder importarlo desde los tests con `supertest`; `src/server.js` es el que hace `listen`. No volver a poner `listen` en `app.js`.
+- Tests: `test/app.test.js`, `test/clases.test.js`, `test/reservas.test.js` (integración con `node:test` + `supertest`). `test/helpers/db.js` expone `resetDb` (TRUNCATE de `reservas` y `clases`) y `closeDb`; `test/helpers/fixtures.js` expone `crearClase` y `crearReserva`. `resetDb` aborta si `DB_NAME` no termina en `_test`.
+- `.env.test` (ignorado por Git) solo sobreescribe `DB_NAME=Proyecto_Turnos_test`; el resto de `DB_*` sale del `.env`. `.env.test.example` está versionado.
 
 ## Arquitectura
 
