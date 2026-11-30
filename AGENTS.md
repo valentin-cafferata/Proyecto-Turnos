@@ -19,6 +19,7 @@ API REST de gestión de turnos (clases y reservas) con Express 5. Código, mensa
 - `src/app.js` es el único entrypoint: monta `/clases` y `/reservas`.
 - `src/routes/*.routes.js` solo mapean CRUD REST a los controllers. Los updates usan `PATCH` (actualización parcial).
 - `reservas.controller.js` valida la clase con un `SELECT` a `clases` (existe y está activa) y cuenta cupos con `COUNT(*)`; no importa nada de `clases.controller.js`.
+- Los controllers no usan `try/catch`: los errores esperados se responden explícitamente (400/404) y los inesperados los captura el middleware central de `app.js` (Express 5 reenvía los rechazos async), que loguea y devuelve un 500 genérico. También hay middleware 404 JSON después de las rutas.
 - Los ids los genera MySQL (`AUTO_INCREMENT`); usar `result.insertId`.
 
 ## Reglas de negocio
