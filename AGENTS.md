@@ -18,6 +18,7 @@ API REST de gestión de turnos (clases y reservas) con Express 5. Código, mensa
 - `src/app.js` exporta `app` (sin `listen`) para poder importarlo desde los tests con `supertest`; `src/server.js` es el que hace `listen`. No volver a poner `listen` en `app.js`.
 - Tests: `test/app.test.js`, `test/clases.test.js`, `test/reservas.test.js` (integración con `node:test` + `supertest`). `test/helpers/db.js` expone `resetDb` (TRUNCATE de `reservas` y `clases`) y `closeDb`; `test/helpers/fixtures.js` expone `crearClase` y `crearReserva`. `resetDb` aborta si `DB_NAME` no termina en `_test`.
 - `.env.test` (ignorado por Git) solo sobreescribe `DB_NAME=Proyecto_Turnos_test`; el resto de `DB_*` sale del `.env`. `.env.test.example` está versionado.
+- `database/schema.sql` ya define `usuarios` (con `password_hash`) y `reservas.usuario_id` (`NOT NULL`, FK a `usuarios`). El login/JWT **todavía no está implementado**: hasta terminarlo, los tests de reservas fallan porque los fixtures no crean usuarios.
 
 ## Arquitectura
 
