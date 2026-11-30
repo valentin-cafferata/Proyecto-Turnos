@@ -4,7 +4,6 @@ import clasesRoutes from "./routes/clases.routes.js";
 import reservasRoutes from "./routes/reservas.routes.js";
 
 const app = express();
-const PORT = process.env.PORT || 3000;
 
 // Middleware para que Express entienda JSON en el body de las peticiones
 app.use(express.json());
@@ -36,6 +35,4 @@ app.use((err, req, res, next) => {
   res.status(status).json({ mensaje });
 });
 
-app.listen(PORT, () => {
-  console.log(`Servidor corriendo en http://localhost:${PORT}`);
-});
+export { app };

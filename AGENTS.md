@@ -1,22 +1,24 @@
 # AGENTS.md
 
-API REST de gestión de turnos (clases y reservas) con Express 5. Código, mensajes de respuesta y comentarios en español. ESM (`"type": "module"`), sin TypeScript, linter ni tests.
+API REST de gestión de turnos (clases y reservas) con Express 5. Código, mensajes de respuesta y comentarios en español. ESM (`"type": "module"`), sin TypeScript ni linter.
 
 ## Comandos
 
 - `npm run dev` — levanta el servidor con nodemon en `http://localhost:3000` (o el `PORT` del `.env`).
-- `npm test` — no hay tests: el script falla a propósito (`exit 1`). No lo uses como verificación.
+- `npm start` — levanta el servidor sin recarga automática (`node src/server.js`).
+- `npm test` — corre `node --env-file=.env.test --test --test-concurrency=1`. Los archivos de `test/` están vacíos: por ahora da verde sin probar nada. Los tests reales se están escribiendo.
 - No hay lint/format/typecheck. Verificar un cambio = levantar el server y probar los endpoints (`GET /` responde un healthcheck).
 
 ## Estado actual (no asumir lo contrario)
 
 - Los dos controllers ya usan MySQL a través de `pool` (`src/config/db.js`: `createPool` de `mysql2/promise`, lee `DB_*` del `.env`, `dateStrings: true`). No quedan datos en memoria.
 - `docker-compose.yml` levanta MySQL 8.4 leyendo `DB_PORT`, `DB_PASSWORD` y `DB_NAME` del `.env`. Requiere Docker Desktop corriendo y **no** monta `database/schema.sql`: hay que aplicarlo a mano.
-- El server local puede estar corriendo con `node src/app.js` (sin recarga automática): reiniciarlo para que tome cambios.
+- El server local puede estar corriendo con `node src/server.js` (sin recarga automática): reiniciarlo para que tome cambios.
+- `src/app.js` exporta `app` (sin `listen`) para poder importarlo desde los tests con `supertest`; `src/server.js` es el que hace `listen`. No volver a poner `listen` en `app.js`.
 
 ## Arquitectura
 
-- `src/app.js` es el único entrypoint: monta `/clases` y `/reservas`.
+- `src/server.js` es el entrypoint (hace `listen`); `src/app.js` arma la app Express (middlewares, `/clases`, `/reservas`, 404 y error) y exporta `app`.
 - `src/routes/*.routes.js` solo mapean CRUD REST a los controllers. Los updates usan `PATCH` (actualización parcial).
 - `reservas.controller.js` valida la clase con un `SELECT` a `clases` (existe y está activa) y cuenta cupos con `COUNT(*)`; no importa nada de `clases.controller.js`.
 - Los controllers no usan `try/catch`: los errores esperados se responden explícitamente (400/404) y los inesperados los captura el middleware central de `app.js` (Express 5 reenvía los rechazos async), que loguea y devuelve un 500 genérico. También hay middleware 404 JSON después de las rutas.
