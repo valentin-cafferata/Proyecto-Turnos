@@ -20,6 +20,22 @@ app.get("/", (req, res) => {
 app.use("/clases", clasesRoutes);
 app.use("/reservas", reservasRoutes);
 
+//cuando no matchea ninguna ruta
+app.use((req, res) => {
+  res.status(404).json({
+    mensaje: `Ruta no encontrada: ${req.method} ${req.originalUrl}`,
+  });
+});
+
+app.use((err, req, res, next) => {
+  console.error(err);
+
+  const status = err.status || err.statusCode || 500;
+  const mensaje = status === 500 ? "Error interno del servidor" : err.message;
+
+  res.status(status).json({ mensaje });
+});
+
 app.listen(PORT, () => {
   console.log(`Servidor corriendo en http://localhost:${PORT}`);
 });
