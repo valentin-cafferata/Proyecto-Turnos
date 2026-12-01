@@ -12,7 +12,7 @@ export const createClass = async (overrides = {}) => {
   } = overrides;
 
   const [result] = await pool.query(
-    "INSERT INTO clases (nombre, instructor, horario, cupo_maximo, activo) VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO classes (name, instructor, schedule, max_capacity, active) VALUES (?, ?, ?, ?, ?)",
     [name, instructor, schedule, maxCapacity, active],
   );
 
@@ -20,12 +20,13 @@ export const createClass = async (overrides = {}) => {
 };
 
 // Inserta una reserva directamente en la DB y devuelve su id.
+// TODO (Etapa 4): agregar userId cuando los tests creen usuarios.
 export const createReservation = async (overrides = {}) => {
   const {
     classId,
     clientName = "Cliente de prueba",
     date = "2026-11-27",
-    status = "confirmada",
+    status = "confirmed",
   } = overrides;
 
   if (classId === undefined) {
@@ -33,7 +34,7 @@ export const createReservation = async (overrides = {}) => {
   }
 
   const [result] = await pool.query(
-    "INSERT INTO reservas (clase_id, nombre_cliente, fecha, estado) VALUES (?, ?, ?, ?)",
+    "INSERT INTO reservations (class_id, client_name, date, status) VALUES (?, ?, ?, ?)",
     [classId, clientName, date, status],
   );
 

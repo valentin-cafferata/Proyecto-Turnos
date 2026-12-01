@@ -5,7 +5,7 @@ import {
   createReservation,
   updateReservation,
   deleteReservation,
-} from "../controllers/reservas.controller.js";
+} from "../controllers/reservations.controller.js";
 
 const router = Router();
 

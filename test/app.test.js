@@ -11,22 +11,22 @@ test("GET / responde el healthcheck", async () => {
 
   assert.equal(res.status, 200);
   assert.equal(res.body.status, "OK");
-  assert.match(res.body.mensaje, /funcionando/i);
+  assert.match(res.body.message, /funcionando/i);
 });
 
 test("GET a una ruta inexistente responde 404 con JSON", async () => {
   const res = await request(app).get("/ruta-que-no-existe");
 
   assert.equal(res.status, 404);
-  assert.match(res.body.mensaje, /Ruta no encontrada/);
+  assert.match(res.body.message, /Ruta no encontrada/);
 });
 
 test("POST con JSON malformado responde 400", async () => {
   const res = await request(app)
-    .post("/clases")
+    .post("/classes")
     .set("Content-Type", "application/json")
-    .send('{"nombre": ');
+    .send('{"name": ');
 
   assert.equal(res.status, 400);
-  assert.ok(res.body.mensaje);
+  assert.ok(res.body.message);
 });

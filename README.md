@@ -8,6 +8,7 @@ API REST para gestionar clases y reservas de un centro (peluquería, yoga, spinn
 - **Express** 5
 - **MySQL** 8.4 (vía Docker)
 - **mysql2** para las consultas
+- **bcryptjs** y **jsonwebtoken** para el login (en progreso)
 - **node:test** + **supertest** para los tests
 
 ## Requisitos
@@ -31,7 +32,7 @@ API REST para gestionar clases y reservas de un centro (peluquería, yoga, spinn
    cp .env.example .env
    ```
 
-   Completá `DB_PASSWORD` con la contraseña que quieras para tu MySQL local.
+   Completá `DB_PASSWORD` con la contraseña que quieras para tu MySQL local y cambiá `JWT_SECRET` por un valor random.
 
 3. Levantar MySQL:
 
@@ -71,6 +72,7 @@ API REST para gestionar clases y reservas de un centro (peluquería, yoga, spinn
 | `DB_USER` | Usuario de MySQL | `root` |
 | `DB_PASSWORD` | Contraseña de MySQL | `cambiame` |
 | `DB_NAME` | Nombre de la base | `Proyecto_Turnos` |
+| `JWT_SECRET` | Clave para firmar los tokens | `cambiame` |
 
 El `.env` real no se versiona. El repo incluye `.env.example` con los valores de referencia.
 
@@ -95,38 +97,39 @@ El `.env` real no se versiona. El repo incluye `.env.example` con los valores de
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/clases` | Lista todas las clases |
-| `GET` | `/clases/:id` | Devuelve una clase |
-| `POST` | `/clases` | Crea una clase |
-| `PATCH` | `/clases/:id` | Actualiza parcialmente una clase |
-| `DELETE` | `/clases/:id` | Elimina una clase (y sus reservas en cascada) |
+| `GET` | `/classes` | Lista todas las clases |
+| `GET` | `/classes/:id` | Devuelve una clase |
+| `POST` | `/classes` | Crea una clase |
+| `PATCH` | `/classes/:id` | Actualiza parcialmente una clase |
+| `DELETE` | `/classes/:id` | Elimina una clase (y sus reservas en cascada) |
 
-Al crear, `nombre`, `instructor` y `horario` son obligatorios. `cupoMaximo` default `10` y `activo` default `true`.
+Al crear, `name`, `instructor` y `schedule` son obligatorios. `maxCapacity` default `10` y `active` default `true`.
 
 ### Reservas
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/reservas` | Lista todas las reservas |
-| `GET` | `/reservas/:id` | Devuelve una reserva |
-| `POST` | `/reservas` | Crea una reserva |
-| `PATCH` | `/reservas/:id` | Actualiza parcialmente una reserva |
-| `DELETE` | `/reservas/:id` | Elimina una reserva |
+| `GET` | `/reservations` | Lista todas las reservas |
+| `GET` | `/reservations/:id` | Devuelve una reserva |
+| `POST` | `/reservations` | Crea una reserva |
+| `PATCH` | `/reservations/:id` | Actualiza parcialmente una reserva |
+| `DELETE` | `/reservations/:id` | Elimina una reserva |
 
 Reglas de negocio:
 
-- `fecha` debe tener formato `YYYY-MM-DD`.
-- `estado` solo puede ser `confirmada` o `cancelada` (default `confirmada`).
+- `date` debe tener formato `YYYY-MM-DD`.
+- `status` solo puede ser `confirmed` o `cancelled` (default `confirmed`).
 - Al crear, la clase debe existir y estar activa.
-- El cupo se controla contando las reservas `confirmada` de esa clase.
+- El cupo se controla contando las reservas `confirmed` de esa clase.
 - `PATCH` no revalida el cupo (decisión actual del proyecto).
+- Cada reserva pertenece a un usuario (`user_id`), pero la autenticación todavía no está implementada.
 
 ### Ejemplo
 
 ```bash
-curl -X POST http://localhost:3000/clases \
+curl -X POST http://localhost:3000/classes \
   -H "Content-Type: application/json" \
-  -d '{"nombre":"Yoga","instructor":"María","horario":"Martes 19:00","cupoMaximo":6}'
+  -d '{"name":"Yoga","instructor":"María","schedule":"Martes 19:00","maxCapacity":6}'
 ```
 
 ## Estructura
@@ -137,16 +140,17 @@ src/
   server.js              # entrypoint: hace app.listen()
   config/db.js           # pool de MySQL
   controllers/           # lógica de clases y reservas
+  middlewares/           # autenticación (en progreso)
   routes/                # mapeo de rutas a controllers
 database/
   schema.sql             # tablas y datos de ejemplo
 test/
   app.test.js
-  clases.test.js
-  reservas.test.js
+  classes.test.js
+  reservations.test.js
   helpers/
     db.js                # resetDb() y closeDb()
-    fixtures.js          # crearClase() y crearReserva()
+    fixtures.js          # createClass() y createReservation()
 ```
 
 ## Tests

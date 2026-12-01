@@ -1,13 +1,13 @@
 import { pool } from "../config/db.js";
 
 const SELECT_CLASS = `
-  SELECT id, nombre, instructor, horario, cupo_maximo AS cupoMaximo, activo
-  FROM clases
+  SELECT id, name, instructor, schedule, max_capacity AS maxCapacity, active
+  FROM classes
 `;
 
 const mapClass = (classRow) => ({
   ...classRow,
-  activo: Boolean(classRow.activo),
+  active: Boolean(classRow.active),
 });
 
 export const listClasses = async (req, res) => {
@@ -21,7 +21,7 @@ export const getClassById = async (req, res) => {
   ]);
 
   if (rows.length === 0) {
-    return res.status(404).json({ mensaje: "Clase no encontrada" });
+    return res.status(404).json({ message: "Clase no encontrada" });
   }
 
   res.json(mapClass(rows[0]));
@@ -29,21 +29,21 @@ export const getClassById = async (req, res) => {
 
 export const createClass = async (req, res) => {
   const {
-    nombre: name,
+    name,
     instructor,
-    horario: schedule,
-    cupoMaximo: maxCapacity,
-    activo: active,
+    schedule,
+    maxCapacity,
+    active,
   } = req.body || {};
 
   if (!name || !instructor || !schedule) {
     return res.status(400).json({
-      mensaje: "Faltan datos obligatorios (nombre, instructor, horario)",
+      message: "Faltan datos obligatorios (name, instructor, schedule)",
     });
   }
 
   const [result] = await pool.query(
-    "INSERT INTO clases (nombre, instructor, horario, cupo_maximo, activo) VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO classes (name, instructor, schedule, max_capacity, active) VALUES (?, ?, ?, ?, ?)",
     [
       name,
       instructor,
@@ -57,37 +57,37 @@ export const createClass = async (req, res) => {
     result.insertId,
   ]);
 
-  res.status(201).json({ mensaje: "Clase creada", clase: mapClass(rows[0]) });
+  res.status(201).json({ message: "Clase creada", class: mapClass(rows[0]) });
 };
 
 export const updateClass = async (req, res) => {
   const id = Number(req.params.id);
   const {
-    nombre: name,
+    name,
     instructor,
-    horario: schedule,
-    cupoMaximo: maxCapacity,
-    activo: active,
+    schedule,
+    maxCapacity,
+    active,
   } = req.body || {};
 
   const [rows] = await pool.query(`${SELECT_CLASS} WHERE id = ?`, [id]);
 
   if (rows.length === 0) {
-    return res.status(404).json({ mensaje: "Clase no encontrada" });
+    return res.status(404).json({ message: "Clase no encontrada" });
   }
 
   const current = mapClass(rows[0]);
 
   await pool.query(
-    `UPDATE clases
-     SET nombre = ?, instructor = ?, horario = ?, cupo_maximo = ?, activo = ?
+    `UPDATE classes
+     SET name = ?, instructor = ?, schedule = ?, max_capacity = ?, active = ?
      WHERE id = ?`,
     [
-      name ?? current.nombre,
+      name ?? current.name,
       instructor ?? current.instructor,
-      schedule ?? current.horario,
-      maxCapacity ?? current.cupoMaximo,
-      active !== undefined ? Boolean(active) : current.activo,
+      schedule ?? current.schedule,
+      maxCapacity ?? current.maxCapacity,
+      active !== undefined ? Boolean(active) : current.active,
       id,
     ],
   );
@@ -95,8 +95,8 @@ export const updateClass = async (req, res) => {
   const [updated] = await pool.query(`${SELECT_CLASS} WHERE id = ?`, [id]);
 
   res.json({
-    mensaje: "Clase actualizada",
-    clase: mapClass(updated[0]),
+    message: "Clase actualizada",
+    class: mapClass(updated[0]),
   });
 };
 
@@ -105,9 +105,9 @@ export const deleteClass = async (req, res) => {
   const [rows] = await pool.query(`${SELECT_CLASS} WHERE id = ?`, [id]);
 
   if (rows.length === 0) {
-    return res.status(404).json({ mensaje: "Clase no encontrada" });
+    return res.status(404).json({ message: "Clase no encontrada" });
   }
 
-  await pool.query("DELETE FROM clases WHERE id = ?", [id]);
-  res.json({ mensaje: "Clase eliminada" });
+  await pool.query("DELETE FROM classes WHERE id = ?", [id]);
+  res.json({ message: "Clase eliminada" });
 };

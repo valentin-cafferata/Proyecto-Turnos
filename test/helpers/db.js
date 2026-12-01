@@ -14,7 +14,7 @@ const assertTestDatabase = () => {
 };
 
 // Vacía las tablas y reinicia los AUTO_INCREMENT.
-// Hay que apagar las FK porque reservas referencia a clases y usuarios.
+// Hay que apagar las FK porque reservations referencia a classes y users.
 export const resetDb = async () => {
   assertTestDatabase();
 
@@ -22,9 +22,9 @@ export const resetDb = async () => {
 
   try {
     await connection.query("SET FOREIGN_KEY_CHECKS = 0");
-    await connection.query("TRUNCATE TABLE reservas");
-    await connection.query("TRUNCATE TABLE clases");
-    await connection.query("TRUNCATE TABLE usuarios");
+    await connection.query("TRUNCATE TABLE reservations");
+    await connection.query("TRUNCATE TABLE classes");
+    await connection.query("TRUNCATE TABLE users");
   } finally {
     // Se vuelve a prender aunque falle algo, para no dejar la conexión rara.
     await connection.query("SET FOREIGN_KEY_CHECKS = 1");

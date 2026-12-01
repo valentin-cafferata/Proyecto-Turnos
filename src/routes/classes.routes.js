@@ -5,7 +5,7 @@ import {
   createClass,
   updateClass,
   deleteClass,
-} from "../controllers/clases.controller.js";
+} from "../controllers/classes.controller.js";
 
 const router = Router();
 

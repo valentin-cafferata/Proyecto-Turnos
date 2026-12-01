@@ -1,7 +1,7 @@
 import express from "express";
 import "dotenv/config";
-import classesRoutes from "./routes/clases.routes.js";
-import reservationsRoutes from "./routes/reservas.routes.js";
+import classesRoutes from "./routes/classes.routes.js";
+import reservationsRoutes from "./routes/reservations.routes.js";
 
 const app = express();
 
@@ -12,17 +12,17 @@ app.use(express.json());
 app.get("/", (req, res) => {
   res.json({
     status: "OK",
-    mensaje: "Servidor del Gestor de Turnos funcionando",
+    message: "Servidor del Gestor de Turnos funcionando",
   });
 });
 
-app.use("/clases", classesRoutes);
-app.use("/reservas", reservationsRoutes);
+app.use("/classes", classesRoutes);
+app.use("/reservations", reservationsRoutes);
 
 //cuando no matchea ninguna ruta
 app.use((req, res) => {
   res.status(404).json({
-    mensaje: `Ruta no encontrada: ${req.method} ${req.originalUrl}`,
+    message: `Ruta no encontrada: ${req.method} ${req.originalUrl}`,
   });
 });
 
@@ -32,7 +32,7 @@ app.use((err, req, res, next) => {
   const status = err.status || err.statusCode || 500;
   const message = status === 500 ? "Error interno del servidor" : err.message;
 
-  res.status(status).json({ mensaje: message });
+  res.status(status).json({ message });
 });
 
 export { app };
