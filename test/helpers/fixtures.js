@@ -2,39 +2,39 @@ import { pool } from "../../src/config/db.js";
 
 // Inserta una clase directamente en la DB y devuelve su id.
 // Sirve para preparar el escenario sin depender del endpoint POST.
-export const crearClase = async (overrides = {}) => {
+export const createClass = async (overrides = {}) => {
   const {
-    nombre = "Clase de prueba",
+    name = "Clase de prueba",
     instructor = "Instructor de prueba",
-    horario = "Lunes 10:00",
-    cupoMaximo = 10,
-    activo = true,
+    schedule = "Lunes 10:00",
+    maxCapacity = 10,
+    active = true,
   } = overrides;
 
   const [result] = await pool.query(
     "INSERT INTO clases (nombre, instructor, horario, cupo_maximo, activo) VALUES (?, ?, ?, ?, ?)",
-    [nombre, instructor, horario, cupoMaximo, activo],
+    [name, instructor, schedule, maxCapacity, active],
   );
 
   return result.insertId;
 };
 
 // Inserta una reserva directamente en la DB y devuelve su id.
-export const crearReserva = async (overrides = {}) => {
+export const createReservation = async (overrides = {}) => {
   const {
-    claseId,
-    nombreCliente = "Cliente de prueba",
-    fecha = "2026-11-27",
-    estado = "confirmada",
+    classId,
+    clientName = "Cliente de prueba",
+    date = "2026-11-27",
+    status = "confirmada",
   } = overrides;
 
-  if (claseId === undefined) {
-    throw new Error("crearReserva() requiere claseId");
+  if (classId === undefined) {
+    throw new Error("createReservation() requiere classId");
   }
 
   const [result] = await pool.query(
     "INSERT INTO reservas (clase_id, nombre_cliente, fecha, estado) VALUES (?, ?, ?, ?)",
-    [claseId, nombreCliente, fecha, estado],
+    [classId, clientName, date, status],
   );
 
   return result.insertId;

@@ -1,33 +1,34 @@
 import { pool } from "../config/db.js";
 
-const ESTADOS_VALIDOS = ["confirmada", "cancelada"];
+const VALID_STATES = ["confirmada", "cancelada"];
 
-const SELECT_RESERVA = `
+const SELECT_RESERVATION = `
   SELECT id, clase_id AS claseId, nombre_cliente AS nombreCliente, fecha, estado
   FROM reservas
 `;
 
-const esFechaValida = (fecha) => {
-  if (typeof fecha !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+const isValidDate = (date) => {
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return false;
   }
 
-  const date = new Date(`${fecha}T00:00:00Z`);
+  const parsedDate = new Date(`${date}T00:00:00Z`);
 
   return (
-    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === fecha
+    !Number.isNaN(parsedDate.getTime()) &&
+    parsedDate.toISOString().slice(0, 10) === date
   );
 };
 
 // 1. READ ALL: Obtener todas las reservas
-export const getReservas = async (req, res) => {
-  const [rows] = await pool.query(`${SELECT_RESERVA} ORDER BY id`);
+export const listReservations = async (req, res) => {
+  const [rows] = await pool.query(`${SELECT_RESERVATION} ORDER BY id`);
   res.status(200).json(rows);
 };
 
 // 2. READ ONE: Obtener una reserva por ID
-export const getReservaById = async (req, res) => {
-  const [rows] = await pool.query(`${SELECT_RESERVA} WHERE id = ?`, [
+export const getReservationById = async (req, res) => {
+  const [rows] = await pool.query(`${SELECT_RESERVATION} WHERE id = ?`, [
     Number(req.params.id),
   ]);
 
@@ -39,58 +40,63 @@ export const getReservaById = async (req, res) => {
 };
 
 // 3. CREATE: Crear una reserva nueva validando existencia, estado y cupo de la clase
-export const createReserva = async (req, res) => {
-  const { claseId, nombreCliente, fecha, estado } = req.body || {};
+export const createReservation = async (req, res) => {
+  const {
+    claseId: classId,
+    nombreCliente: clientName,
+    fecha: date,
+    estado: status,
+  } = req.body || {};
 
-  if (!claseId || !nombreCliente || !fecha) {
+  if (!classId || !clientName || !date) {
     return res.status(400).json({
       mensaje: "Faltan datos obligatorios (claseId, nombreCliente, fecha)",
     });
   }
 
-  if (!esFechaValida(fecha)) {
+  if (!isValidDate(date)) {
     return res
       .status(400)
       .json({ mensaje: "La fecha debe tener formato YYYY-MM-DD" });
   }
 
-  if (estado !== undefined && !ESTADOS_VALIDOS.includes(estado)) {
+  if (status !== undefined && !VALID_STATES.includes(status)) {
     return res
       .status(400)
       .json({ mensaje: "El estado debe ser 'confirmada' o 'cancelada'" });
   }
 
-  const idClase = Number(claseId);
+  const numericClassId = Number(classId);
 
-  if (!Number.isInteger(idClase)) {
+  if (!Number.isInteger(numericClassId)) {
     return res
       .status(400)
       .json({ mensaje: "claseId debe ser un número entero" });
   }
 
-  const [clasesRows] = await pool.query(
+  const [classRows] = await pool.query(
     "SELECT id, activo, cupo_maximo AS cupoMaximo FROM clases WHERE id = ?",
-    [idClase],
+    [numericClassId],
   );
 
-  if (clasesRows.length === 0) {
+  if (classRows.length === 0) {
     return res.status(404).json({ mensaje: "La clase indicada no existe" });
   }
 
-  const clase = clasesRows[0];
+  const classRecord = classRows[0];
 
-  if (!clase.activo) {
+  if (!classRecord.activo) {
     return res.status(400).json({ mensaje: "La clase no está activa" });
   }
 
-  const [cupoRows] = await pool.query(
-    `SELECT COUNT(*) AS ocupados
+  const [capacityRows] = await pool.query(
+    `SELECT COUNT(*) AS occupied
      FROM reservas
      WHERE clase_id = ? AND estado = 'confirmada'`,
-    [idClase],
+    [numericClassId],
   );
 
-  if (Number(cupoRows[0].ocupados) >= clase.cupoMaximo) {
+  if (Number(capacityRows[0].occupied) >= classRecord.cupoMaximo) {
     return res
       .status(400)
       .json({ mensaje: "No quedan cupos disponibles para esta clase" });
@@ -99,10 +105,10 @@ export const createReserva = async (req, res) => {
   const [result] = await pool.query(
     `INSERT INTO reservas (clase_id, nombre_cliente, fecha, estado)
      VALUES (?, ?, ?, ?)`,
-    [idClase, nombreCliente, fecha, estado ?? "confirmada"],
+    [numericClassId, clientName, date, status ?? "confirmada"],
   );
 
-  const [rows] = await pool.query(`${SELECT_RESERVA} WHERE id = ?`, [
+  const [rows] = await pool.query(`${SELECT_RESERVATION} WHERE id = ?`, [
     result.insertId,
   ]);
 
@@ -110,50 +116,55 @@ export const createReserva = async (req, res) => {
 };
 
 // 4. UPDATE: Actualizar una reserva existente
-export const updateReserva = async (req, res) => {
+export const updateReservation = async (req, res) => {
   const id = Number(req.params.id);
-  const { claseId, nombreCliente, fecha, estado } = req.body || {};
+  const {
+    claseId: classId,
+    nombreCliente: clientName,
+    fecha: date,
+    estado: status,
+  } = req.body || {};
 
-  if (fecha !== undefined && !esFechaValida(fecha)) {
+  if (date !== undefined && !isValidDate(date)) {
     return res
       .status(400)
       .json({ mensaje: "La fecha debe tener formato YYYY-MM-DD" });
   }
 
-  if (estado !== undefined && !ESTADOS_VALIDOS.includes(estado)) {
+  if (status !== undefined && !VALID_STATES.includes(status)) {
     return res
       .status(400)
       .json({ mensaje: "El estado debe ser 'confirmada' o 'cancelada'" });
   }
 
-  const [rows] = await pool.query(`${SELECT_RESERVA} WHERE id = ?`, [id]);
+  const [rows] = await pool.query(`${SELECT_RESERVATION} WHERE id = ?`, [id]);
 
   if (rows.length === 0) {
     return res.status(404).json({ mensaje: "Reserva no encontrada" });
   }
 
-  const actual = rows[0];
-  let nuevoClaseId = actual.claseId;
+  const current = rows[0];
+  let newClassId = current.claseId;
 
-  if (claseId !== undefined) {
-    const idClase = Number(claseId);
+  if (classId !== undefined) {
+    const numericClassId = Number(classId);
 
-    if (!Number.isInteger(idClase)) {
+    if (!Number.isInteger(numericClassId)) {
       return res
         .status(400)
         .json({ mensaje: "claseId debe ser un número entero" });
     }
 
-    const [clasesRows] = await pool.query(
+    const [classRows] = await pool.query(
       "SELECT id FROM clases WHERE id = ?",
-      [idClase],
+      [numericClassId],
     );
 
-    if (clasesRows.length === 0) {
+    if (classRows.length === 0) {
       return res.status(404).json({ mensaje: "La clase indicada no existe" });
     }
 
-    nuevoClaseId = idClase;
+    newClassId = numericClassId;
   }
 
   await pool.query(
@@ -161,23 +172,23 @@ export const updateReserva = async (req, res) => {
      SET clase_id = ?, nombre_cliente = ?, fecha = ?, estado = ?
      WHERE id = ?`,
     [
-      nuevoClaseId,
-      nombreCliente ?? actual.nombreCliente,
-      fecha ?? actual.fecha,
-      estado ?? actual.estado,
+      newClassId,
+      clientName ?? current.nombreCliente,
+      date ?? current.fecha,
+      status ?? current.estado,
       id,
     ],
   );
 
-  const [updated] = await pool.query(`${SELECT_RESERVA} WHERE id = ?`, [id]);
+  const [updated] = await pool.query(`${SELECT_RESERVATION} WHERE id = ?`, [id]);
 
   res.status(200).json({ mensaje: "Reserva actualizada", reserva: updated[0] });
 };
 
 // 5. DELETE: Eliminar una reserva
-export const deleteReserva = async (req, res) => {
+export const deleteReservation = async (req, res) => {
   const id = Number(req.params.id);
-  const [rows] = await pool.query(`${SELECT_RESERVA} WHERE id = ?`, [id]);
+  const [rows] = await pool.query(`${SELECT_RESERVATION} WHERE id = ?`, [id]);
 
   if (rows.length === 0) {
     return res.status(404).json({ mensaje: "Reserva no encontrada" });

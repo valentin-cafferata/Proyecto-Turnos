@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { app } from "../src/app.js";
 import { resetDb, closeDb } from "./helpers/db.js";
-import { crearClase, crearReserva } from "./helpers/fixtures.js";
+import { createClass, createReservation } from "./helpers/fixtures.js";
 
 beforeEach(resetDb);
 after(closeDb);
@@ -16,7 +16,7 @@ test("GET /clases devuelve un array vacío si no hay clases", async () => {
 });
 
 test("GET /clases/:id devuelve la clase con camelCase y activo boolean", async () => {
-  const id = await crearClase({ nombre: "Yoga", cupoMaximo: 6 });
+  const id = await createClass({ name: "Yoga", maxCapacity: 6 });
 
   const res = await request(app).get(`/clases/${id}`);
 
@@ -62,14 +62,14 @@ test("POST /clases respeta cupoMaximo y activo enviados", async () => {
   assert.equal(res.body.clase.activo, false);
 });
 
-for (const campo of ["nombre", "instructor", "horario"]) {
-  test(`POST /clases sin ${campo} responde 400`, async () => {
+for (const field of ["nombre", "instructor", "horario"]) {
+  test(`POST /clases sin ${field} responde 400`, async () => {
     const body = {
       nombre: "Clase",
       instructor: "Instructor",
       horario: "Lunes 10:00",
     };
-    delete body[campo];
+    delete body[field];
 
     const res = await request(app).post("/clases").send(body);
 
@@ -79,10 +79,10 @@ for (const campo of ["nombre", "instructor", "horario"]) {
 }
 
 test("PATCH /clases/:id actualiza solo los campos enviados", async () => {
-  const id = await crearClase({
-    nombre: "Original",
+  const id = await createClass({
+    name: "Original",
     instructor: "Instructor original",
-    cupoMaximo: 6,
+    maxCapacity: 6,
   });
 
   const res = await request(app)
@@ -98,7 +98,7 @@ test("PATCH /clases/:id actualiza solo los campos enviados", async () => {
 });
 
 test("PATCH /clases/:id puede desactivar la clase", async () => {
-  const id = await crearClase();
+  const id = await createClass();
 
   const res = await request(app)
     .patch(`/clases/${id}`)
@@ -118,15 +118,15 @@ test("PATCH /clases/:id inexistente responde 404", async () => {
 });
 
 test("DELETE /clases/:id elimina la clase", async () => {
-  const id = await crearClase();
+  const id = await createClass();
 
   const res = await request(app).delete(`/clases/${id}`);
 
   assert.equal(res.status, 200);
   assert.equal(res.body.mensaje, "Clase eliminada");
 
-  const despues = await request(app).get(`/clases/${id}`);
-  assert.equal(despues.status, 404);
+  const responseAfterDelete = await request(app).get(`/clases/${id}`);
+  assert.equal(responseAfterDelete.status, 404);
 });
 
 test("DELETE /clases/:id inexistente responde 404", async () => {
@@ -137,13 +137,13 @@ test("DELETE /clases/:id inexistente responde 404", async () => {
 });
 
 test("DELETE /clases/:id elimina en cascada sus reservas", async () => {
-  const claseId = await crearClase();
-  await crearReserva({ claseId });
+  const classId = await createClass();
+  await createReservation({ classId });
 
-  const res = await request(app).delete(`/clases/${claseId}`);
+  const res = await request(app).delete(`/clases/${classId}`);
 
   assert.equal(res.status, 200);
 
-  const reservas = await request(app).get("/reservas");
-  assert.deepEqual(reservas.body, []);
+  const reservations = await request(app).get("/reservas");
+  assert.deepEqual(reservations.body, []);
 });

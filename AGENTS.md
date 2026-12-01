@@ -16,9 +16,10 @@ API REST de gestión de turnos (clases y reservas) con Express 5. Código, mensa
 - `docker-compose.yml` levanta MySQL 8.4 leyendo `DB_PORT`, `DB_PASSWORD` y `DB_NAME` del `.env`. Requiere Docker Desktop corriendo y **no** monta `database/schema.sql`: hay que aplicarlo a mano.
 - El server local puede estar corriendo con `node src/server.js` (sin recarga automática): reiniciarlo para que tome cambios.
 - `src/app.js` exporta `app` (sin `listen`) para poder importarlo desde los tests con `supertest`; `src/server.js` es el que hace `listen`. No volver a poner `listen` en `app.js`.
-- Tests: `test/app.test.js`, `test/clases.test.js`, `test/reservas.test.js` (integración con `node:test` + `supertest`). `test/helpers/db.js` expone `resetDb` (TRUNCATE de `reservas` y `clases`) y `closeDb`; `test/helpers/fixtures.js` expone `crearClase` y `crearReserva`. `resetDb` aborta si `DB_NAME` no termina en `_test`.
+- Tests: `test/app.test.js`, `test/clases.test.js`, `test/reservas.test.js` (integración con `node:test` + `supertest`). `test/helpers/db.js` expone `resetDb` (TRUNCATE de `reservas`, `clases` y `usuarios`) y `closeDb`; `test/helpers/fixtures.js` expone `createClass` y `createReservation`. `resetDb` aborta si `DB_NAME` no termina en `_test`.
 - `.env.test` (ignorado por Git) solo sobreescribe `DB_NAME=Proyecto_Turnos_test`; el resto de `DB_*` sale del `.env`. `.env.test.example` está versionado.
 - `database/schema.sql` ya define `usuarios` (con `password_hash`) y `reservas.usuario_id` (`NOT NULL`, FK a `usuarios`). El login/JWT **todavía no está implementado**: hasta terminarlo, los tests de reservas fallan porque los fixtures no crean usuarios.
+- Auth en progreso (escrito por el dueño, incompleto): `src/controllers/auth.controller.js` (no compila: `const registrar;`) y `src/routes/auth.routes.js` (solo importa `Router`). `middlewares/auth.middleware.js` en la raíz está vacío y debería ir en `src/middlewares/`. `src/app.js` todavía no monta `/auth`.
 
 ## Arquitectura
 
@@ -31,12 +32,12 @@ API REST de gestión de turnos (clases y reservas) con Express 5. Código, mensa
 ## Reglas de negocio
 
 - Estados de reserva válidos: `confirmada` | `cancelada`; `fecha` debe ser `YYYY-MM-DD`. Ambos se validan antes del SQL y devuelven 400.
-- El cupo se valida solo en `createReserva`, contando reservas `confirmada`; `updateReserva` no revalida cupo.
+- El cupo se valida solo en `createReservation`, contando reservas `confirmada`; `updateReservation` no revalida cupo.
 - Defaults al crear clase: `cupoMaximo = 10`, `activo = true`.
 
 ## Convenciones
 
-- JSON de la API en camelCase (`cupoMaximo`, `claseId`, `nombreCliente`); el schema SQL usa snake_case (`cupo_maximo`, `clase_id`, `nombre_cliente`). Mapear explícitamente al conectar la DB.
+- Identificadores internos (variables y funciones) en inglés; el contrato de la API queda en español: rutas (`/clases`, `/reservas`), claves JSON (`cupoMaximo`, `claseId`, `nombreCliente`), columnas SQL (`cupo_maximo`, `clase_id`, `nombre_cliente`) y mensajes de respuesta. El schema SQL usa snake_case: mapear explícitamente al conectar la DB.
 - Ramas existentes: `main`, `desarrollo`, `valen`, `gabi`. El trabajo actual está en `valen`.
 
 ## Flujo de trabajo

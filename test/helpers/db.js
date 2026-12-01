@@ -2,21 +2,21 @@ import { pool } from "../../src/config/db.js";
 
 // Seguridad: estos helpers vacían tablas, así que solo pueden correr
 // contra una base de test (el nombre tiene que terminar en "_test").
-const verificarBaseDeTest = () => {
-  const nombreBase = process.env.DB_NAME ?? "";
+const assertTestDatabase = () => {
+  const databaseName = process.env.DB_NAME ?? "";
 
-  if (!nombreBase.endsWith("_test")) {
+  if (!databaseName.endsWith("_test")) {
     throw new Error(
-      `resetDb() solo puede correr contra una base *_test (actual: "${nombreBase}"). ` +
+      `resetDb() solo puede correr contra una base *_test (actual: "${databaseName}"). ` +
         "Revisá que estés usando --env-file=.env.test.",
     );
   }
 };
 
 // Vacía las tablas y reinicia los AUTO_INCREMENT.
-// Hay que apagar las FK porque reservas referencia a clases.
+// Hay que apagar las FK porque reservas referencia a clases y usuarios.
 export const resetDb = async () => {
-  verificarBaseDeTest();
+  assertTestDatabase();
 
   const connection = await pool.getConnection();
 
@@ -24,6 +24,7 @@ export const resetDb = async () => {
     await connection.query("SET FOREIGN_KEY_CHECKS = 0");
     await connection.query("TRUNCATE TABLE reservas");
     await connection.query("TRUNCATE TABLE clases");
+    await connection.query("TRUNCATE TABLE usuarios");
   } finally {
     // Se vuelve a prender aunque falle algo, para no dejar la conexión rara.
     await connection.query("SET FOREIGN_KEY_CHECKS = 1");

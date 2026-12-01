@@ -1,7 +1,7 @@
 import express from "express";
 import "dotenv/config";
-import clasesRoutes from "./routes/clases.routes.js";
-import reservasRoutes from "./routes/reservas.routes.js";
+import classesRoutes from "./routes/clases.routes.js";
+import reservationsRoutes from "./routes/reservas.routes.js";
 
 const app = express();
 
@@ -16,8 +16,8 @@ app.get("/", (req, res) => {
   });
 });
 
-app.use("/clases", clasesRoutes);
-app.use("/reservas", reservasRoutes);
+app.use("/clases", classesRoutes);
+app.use("/reservas", reservationsRoutes);
 
 //cuando no matchea ninguna ruta
 app.use((req, res) => {
@@ -30,9 +30,9 @@ app.use((err, req, res, next) => {
   console.error(err);
 
   const status = err.status || err.statusCode || 500;
-  const mensaje = status === 500 ? "Error interno del servidor" : err.message;
+  const message = status === 500 ? "Error interno del servidor" : err.message;
 
-  res.status(status).json({ mensaje });
+  res.status(status).json({ mensaje: message });
 });
 
 export { app };
