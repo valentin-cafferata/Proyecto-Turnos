@@ -8,7 +8,7 @@ API REST para gestionar clases y reservas de un centro (peluquería, yoga, spinn
 - **Express** 5
 - **MySQL** 8.4 (vía Docker)
 - **mysql2** para las consultas
-- **bcryptjs** y **jsonwebtoken** para el login (en progreso)
+- **bcryptjs** y **jsonwebtoken** para el login con JWT
 - **node:test** + **supertest** para los tests
 
 ## Requisitos
@@ -93,6 +93,16 @@ El `.env` real no se versiona. El repo incluye `.env.example` con los valores de
 |---|---|---|
 | `GET` | `/` | Healthcheck |
 
+### Auth
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `POST` | `/auth/register` | Registra un usuario (`username`, `password`) |
+| `POST` | `/auth/login` | Devuelve `{ token, user }` |
+| `GET` | `/auth/me` | Devuelve el usuario logueado |
+
+Las rutas protegidas esperan el header `Authorization: Bearer <token>`. El token dura 1 hora.
+
 ### Clases
 
 | Método | Ruta | Descripción |
@@ -122,7 +132,7 @@ Reglas de negocio:
 - Al crear, la clase debe existir y estar activa.
 - El cupo se controla contando las reservas `confirmed` de esa clase.
 - `PATCH` no revalida el cupo (decisión actual del proyecto).
-- Cada reserva pertenece a un usuario (`user_id`), pero la autenticación todavía no está implementada.
+- Cada reserva pertenece a un usuario (`user_id`). Las rutas de reservas todavía no exigen token: falta la Etapa 3 (protegerlas y filtrar por dueño).
 
 ### Ejemplo
 
@@ -139,13 +149,14 @@ src/
   app.js                 # arma la app Express y exporta `app`
   server.js              # entrypoint: hace app.listen()
   config/db.js           # pool de MySQL
-  controllers/           # lógica de clases y reservas
-  middlewares/           # autenticación (en progreso)
+  controllers/           # lógica de auth, clases y reservas
+  middlewares/           # authenticate (JWT)
   routes/                # mapeo de rutas a controllers
 database/
   schema.sql             # tablas y datos de ejemplo
 test/
   app.test.js
+  auth.test.js
   classes.test.js
   reservations.test.js
   helpers/
@@ -170,7 +181,7 @@ Los tests son de integración: usan la app real con `supertest` y una base MySQL
    cp .env.test.example .env.test
    ```
 
-   Solo sobreescribe `DB_NAME`; el resto de las variables sale del `.env`.
+   Sobreescribe `DB_NAME` y `JWT_SECRET`; el resto de las variables sale del `.env`.
 
 3. Correr:
 
@@ -185,6 +196,7 @@ Cada test arranca con las tablas vacías (`resetDb()` hace `TRUNCATE`). Como seg
 - [x] CRUD de clases y reservas sobre MySQL
 - [x] Validaciones y manejo central de errores
 - [x] Tests de integración
-- [ ] Login con JWT y reservas asociadas a cada usuario
+- [x] Login con JWT
+- [ ] Reservas asociadas a cada usuario (Etapa 3)
 - [ ] Frontend
 - [ ] Deploy
