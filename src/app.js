@@ -1,5 +1,6 @@
 import express from "express";
 import "dotenv/config";
+import authRoutes from "./routes/auth.routes.js";
 import classesRoutes from "./routes/classes.routes.js";
 import reservationsRoutes from "./routes/reservations.routes.js";
 
@@ -18,6 +19,7 @@ app.get("/", (req, res) => {
 
 app.use("/classes", classesRoutes);
 app.use("/reservations", reservationsRoutes);
+app.use("/auth", authRoutes);
 
 //cuando no matchea ninguna ruta
 app.use((req, res) => {
