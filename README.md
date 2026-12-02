@@ -117,29 +117,44 @@ Al crear, `name`, `instructor` y `schedule` son obligatorios. `maxCapacity` defa
 
 ### Reservas
 
+Todas las rutas de reservas requieren `Authorization: Bearer <token>`.
+
 | Método | Ruta | Descripción |
 |---|---|---|
-| `GET` | `/reservations` | Lista todas las reservas |
-| `GET` | `/reservations/:id` | Devuelve una reserva |
-| `POST` | `/reservations` | Crea una reserva |
-| `PATCH` | `/reservations/:id` | Actualiza parcialmente una reserva |
-| `DELETE` | `/reservations/:id` | Elimina una reserva |
+| `GET` | `/reservations` | Lista las reservas del usuario logueado |
+| `GET` | `/reservations/:id` | Devuelve una reserva propia |
+| `POST` | `/reservations` | Crea una reserva a nombre del usuario logueado |
+| `PATCH` | `/reservations/:id` | Actualiza parcialmente una reserva propia |
+| `DELETE` | `/reservations/:id` | Elimina una reserva propia |
 
 Reglas de negocio:
 
 - `date` debe tener formato `YYYY-MM-DD`.
 - `status` solo puede ser `confirmed` o `cancelled` (default `confirmed`).
 - Al crear, la clase debe existir y estar activa.
-- El cupo se controla contando las reservas `confirmed` de esa clase.
+- El cupo se controla contando las reservas `confirmed` de esa clase (de todos los usuarios).
 - `PATCH` no revalida el cupo (decisión actual del proyecto).
-- Cada reserva pertenece a un usuario (`user_id`). Las rutas de reservas todavía no exigen token: falta la Etapa 3 (protegerlas y filtrar por dueño).
+- El dueño de la reserva sale del token, nunca del body: un `userId` enviado se ignora.
+- Las reservas de otro usuario responden `404` (no `403`) para no revelar que existen.
 
 ### Ejemplo
 
 ```bash
+# 1. Registrarse y loguearse para obtener el token
+curl -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"valen","password":"123456"}'
+
+# 2. Crear una clase
 curl -X POST http://localhost:3000/classes \
   -H "Content-Type: application/json" \
   -d '{"name":"Yoga","instructor":"María","schedule":"Martes 19:00","maxCapacity":6}'
+
+# 3. Reservar (con el token del login)
+curl -X POST http://localhost:3000/reservations \
+  -H "Authorization: Bearer TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"classId":1,"clientName":"Valen","date":"2026-12-10"}'
 ```
 
 ## Estructura
@@ -161,7 +176,7 @@ test/
   reservations.test.js
   helpers/
     db.js                # resetDb() y closeDb()
-    fixtures.js          # createClass() y createReservation()
+    fixtures.js          # createUser(), tokenFor(), createClass() y createReservation()
 ```
 
 ## Tests
@@ -197,6 +212,6 @@ Cada test arranca con las tablas vacías (`resetDb()` hace `TRUNCATE`). Como seg
 - [x] Validaciones y manejo central de errores
 - [x] Tests de integración
 - [x] Login con JWT
-- [ ] Reservas asociadas a cada usuario (Etapa 3)
+- [x] Reservas asociadas a cada usuario (Etapa 3)
 - [ ] Frontend
 - [ ] Deploy
