@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { authenticate } from "../middlewares/auth.middleware.js";
 import {
   listReservations,
   getReservationById,
@@ -8,6 +9,8 @@ import {
 } from "../controllers/reservations.controller.js";
 
 const router = Router();
+
+router.use(authenticate);
 
 router.get("/", listReservations);
 router.get("/:id", getReservationById);

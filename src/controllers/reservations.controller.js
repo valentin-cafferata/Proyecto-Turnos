@@ -21,17 +21,21 @@ const isValidDate = (date) => {
   );
 };
 
-// 1. READ ALL: Obtener todas las reservas
+// 1. READ ALL: Obtener solo las reservas del usuario logueado
 export const listReservations = async (req, res) => {
-  const [rows] = await pool.query(`${SELECT_RESERVATION} ORDER BY id`);
+  const [rows] = await pool.query(
+    `${SELECT_RESERVATION} WHERE user_id = ? ORDER BY id`,
+    [req.user.id],
+  );
   res.status(200).json(rows);
 };
 
-// 2. READ ONE: Obtener una reserva por ID
+// 2. READ ONE: Obtener una reserva propia por ID
 export const getReservationById = async (req, res) => {
-  const [rows] = await pool.query(`${SELECT_RESERVATION} WHERE id = ?`, [
-    Number(req.params.id),
-  ]);
+  const [rows] = await pool.query(
+    `${SELECT_RESERVATION} WHERE id = ? AND user_id = ?`,
+    [Number(req.params.id), req.user.id],
+  );
 
   if (rows.length === 0) {
     return res.status(404).json({ message: "Reserva no encontrada" });
@@ -103,16 +107,17 @@ export const createReservation = async (req, res) => {
       .json({ message: "No quedan cupos disponibles para esta clase" });
   }
 
-  // TODO (Etapa 3): agregar user_id cuando exista auth.
+  // El dueño sale siempre del token, nunca del body.
   const [result] = await pool.query(
-    `INSERT INTO reservations (class_id, client_name, date, status)
-     VALUES (?, ?, ?, ?)`,
-    [numericClassId, clientName, date, status ?? "confirmed"],
+    `INSERT INTO reservations (class_id, user_id, client_name, date, status)
+     VALUES (?, ?, ?, ?, ?)`,
+    [numericClassId, req.user.id, clientName, date, status ?? "confirmed"],
   );
 
-  const [rows] = await pool.query(`${SELECT_RESERVATION} WHERE id = ?`, [
-    result.insertId,
-  ]);
+  const [rows] = await pool.query(
+    `${SELECT_RESERVATION} WHERE id = ? AND user_id = ?`,
+    [result.insertId, req.user.id],
+  );
 
   res.status(201).json({ message: "Reserva creada", reservation: rows[0] });
 };
@@ -139,7 +144,10 @@ export const updateReservation = async (req, res) => {
       .json({ message: "El estado debe ser 'confirmed' o 'cancelled'" });
   }
 
-  const [rows] = await pool.query(`${SELECT_RESERVATION} WHERE id = ?`, [id]);
+  const [rows] = await pool.query(
+    `${SELECT_RESERVATION} WHERE id = ? AND user_id = ?`,
+    [id, req.user.id],
+  );
 
   if (rows.length === 0) {
     return res.status(404).json({ message: "Reserva no encontrada" });
@@ -172,30 +180,40 @@ export const updateReservation = async (req, res) => {
   await pool.query(
     `UPDATE reservations
      SET class_id = ?, client_name = ?, date = ?, status = ?
-     WHERE id = ?`,
+     WHERE id = ? AND user_id = ?`,
     [
       newClassId,
       clientName ?? current.clientName,
       date ?? current.date,
       status ?? current.status,
       id,
+      req.user.id,
     ],
   );
 
-  const [updated] = await pool.query(`${SELECT_RESERVATION} WHERE id = ?`, [id]);
+  const [updated] = await pool.query(
+    `${SELECT_RESERVATION} WHERE id = ? AND user_id = ?`,
+    [id, req.user.id],
+  );
 
   res.status(200).json({ message: "Reserva actualizada", reservation: updated[0] });
 };
 
-// 5. DELETE: Eliminar una reserva
+// 5. DELETE: Eliminar una reserva propia
 export const deleteReservation = async (req, res) => {
   const id = Number(req.params.id);
-  const [rows] = await pool.query(`${SELECT_RESERVATION} WHERE id = ?`, [id]);
+  const [rows] = await pool.query(
+    `${SELECT_RESERVATION} WHERE id = ? AND user_id = ?`,
+    [id, req.user.id],
+  );
 
   if (rows.length === 0) {
     return res.status(404).json({ message: "Reserva no encontrada" });
   }
 
-  await pool.query("DELETE FROM reservations WHERE id = ?", [id]);
+  await pool.query("DELETE FROM reservations WHERE id = ? AND user_id = ?", [
+    id,
+    req.user.id,
+  ]);
   res.status(200).json({ message: "Reserva eliminada" });
 };
