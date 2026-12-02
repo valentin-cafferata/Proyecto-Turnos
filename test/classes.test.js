@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import { app } from "../src/app.js";
 import { resetDb, closeDb } from "./helpers/db.js";
-import { createClass, createReservation } from "./helpers/fixtures.js";
+import {
+  createUser,
+  tokenFor,
+  authHeader,
+  createClass,
+  createReservation,
+} from "./helpers/fixtures.js";
 
 beforeEach(resetDb);
 after(closeDb);
@@ -137,13 +143,16 @@ test("DELETE /classes/:id inexistente responde 404", async () => {
 });
 
 test("DELETE /classes/:id elimina en cascada sus reservas", async () => {
+  const user = await createUser();
   const classId = await createClass();
-  await createReservation({ classId });
+  await createReservation({ classId, userId: user.id });
 
   const res = await request(app).delete(`/classes/${classId}`);
 
   assert.equal(res.status, 200);
 
-  const reservations = await request(app).get("/reservations");
+  const reservations = await request(app)
+    .get("/reservations")
+    .set(authHeader(tokenFor(user)));
   assert.deepEqual(reservations.body, []);
 });
