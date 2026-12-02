@@ -16,14 +16,14 @@ API REST de gestión de turnos (clases y reservas) con Express 5. Identificadore
 - `docker-compose.yml` levanta MySQL 8.4 leyendo `DB_PORT`, `DB_PASSWORD` y `DB_NAME` del `.env`. Requiere Docker Desktop corriendo y **no** monta `database/schema.sql`: hay que aplicarlo a mano.
 - El server local puede estar corriendo con `node src/server.js` (sin recarga automática): reiniciarlo para que tome cambios.
 - `src/app.js` exporta `app` (sin `listen`) para poder importarlo desde los tests con `supertest`; `src/server.js` es el que hace `listen`. No volver a poner `listen` en `app.js`.
-- Tests: `test/app.test.js`, `test/classes.test.js`, `test/reservations.test.js` (integración con `node:test` + `supertest`). `test/helpers/db.js` expone `resetDb` (TRUNCATE de `reservations`, `classes` y `users`) y `closeDb`; `test/helpers/fixtures.js` expone `createClass` y `createReservation`. `resetDb` aborta si `DB_NAME` no termina en `_test`.
-- `.env.test` (ignorado por Git) solo sobreescribe `DB_NAME=Proyecto_Turnos_test`; el resto de `DB_*` sale del `.env`. `.env.test.example` está versionado.
-- `database/schema.sql` define `users` (`username`, `password_hash`), `classes` y `reservations` (`user_id` `NOT NULL`, FK a `users`). El login/JWT **todavía no está implementado**: hasta terminarlo, 13 tests de reservas fallan porque los fixtures no crean usuarios.
-- Auth en progreso (escrito por el dueño, incompleto): `src/controllers/auth.controller.js` no compila (`const registrar;`) y todavía usa `usuarios`/`contrasena`, que ya no existen (ahora son `users`, `password_hash` y el campo de login es `username`); `src/routes/auth.routes.js` solo importa `Router`; `src/middlewares/auth.middleware.js` está vacío y `src/app.js` todavía no monta `/auth`.
+- Tests: `test/app.test.js`, `test/auth.test.js`, `test/classes.test.js`, `test/reservations.test.js` (integración con `node:test` + `supertest`). `test/helpers/db.js` expone `resetDb` (TRUNCATE de `reservations`, `classes` y `users`) y `closeDb`; `test/helpers/fixtures.js` expone `createClass` y `createReservation`. `resetDb` aborta si `DB_NAME` no termina en `_test`.
+- `.env.test` (ignorado por Git) sobreescribe `DB_NAME=Proyecto_Turnos_test` y `JWT_SECRET`; el resto de `DB_*` sale del `.env`. `.env.test.example` está versionado.
+- `database/schema.sql` define `users` (`username`, `password_hash`), `classes` y `reservations` (`user_id` `NOT NULL`, FK a `users`). El login/JWT ya está implementado y testeado (`POST /auth/register`, `POST /auth/login`, `GET /auth/me`). Falta la Etapa 3: que las reservas usen `req.user` y filtren por dueño; por eso 13 tests de reservas siguen fallando (los fixtures no crean usuarios y las rutas no están protegidas).
+- Auth: `src/controllers/auth.controller.js` (register/login/me con `bcryptjs` + `jsonwebtoken`), `src/routes/auth.routes.js` y `src/middlewares/auth.middleware.js` (`authenticate`, setea `req.user`), montado en `src/app.js`. `test/auth.test.js` cubre los flujos y errores (incluido token expirado y usuario borrado).
 
 ## Arquitectura
 
-- `src/server.js` es el entrypoint (hace `listen`); `src/app.js` arma la app Express (middlewares, `/classes`, `/reservations`, 404 y error) y exporta `app`.
+- `src/server.js` es el entrypoint (hace `listen`); `src/app.js` arma la app Express (middlewares, `/auth`, `/classes`, `/reservations`, 404 y error) y exporta `app`.
 - `src/routes/*.routes.js` solo mapean CRUD REST a los controllers. Los updates usan `PATCH` (actualización parcial).
 - `reservations.controller.js` valida la clase con un `SELECT` a `classes` (existe y está activa) y cuenta cupos con `COUNT(*)`; no importa nada de `classes.controller.js`.
 - Los controllers no usan `try/catch`: los errores esperados se responden explícitamente (400/404) y los inesperados los captura el middleware central de `app.js` (Express 5 reenvía los rechazos async), que loguea y devuelve un 500 genérico. También hay middleware 404 JSON después de las rutas.
