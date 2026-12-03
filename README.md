@@ -10,6 +10,7 @@ API REST para gestionar clases y reservas de un centro (peluquería, yoga, spinn
 - **mysql2** para las consultas
 - **bcryptjs** y **jsonwebtoken** para el login con JWT
 - **node:test** + **supertest** para los tests
+- **React** 19 + **Vite** 8 + **Tailwind CSS** 4 para el front (carpeta `frontend/`)
 
 ## Requisitos
 
@@ -84,6 +85,18 @@ El `.env` real no se versiona. El repo incluye `.env.example` con los valores de
 | `npm start` | Levanta el server sin recarga |
 | `npm test` | Corre los tests de integración |
 | `npm run test:watch` | Igual que `npm test`, re-ejecutando al guardar |
+
+## Frontend
+
+El front vive en `frontend/` (React + Vite + Tailwind). En **otra** terminal, con el backend corriendo:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Queda en `http://localhost:5173`. El backend ya habilita CORS para ese origen (`src/app.js`), así que el navegador puede leer las respuestas de `http://localhost:3000`.
 
 ## Endpoints
 
@@ -177,6 +190,9 @@ test/
   helpers/
     db.js                # resetDb() y closeDb()
     fixtures.js          # createUser(), tokenFor(), createClass() y createReservation()
+frontend/
+  src/                   # React + Tailwind
+  vite.config.js         # plugin de React y de Tailwind
 ```
 
 ## Tests
