@@ -3,13 +3,13 @@ import "dotenv/config";
 import authRoutes from "./routes/auth.routes.js";
 import classesRoutes from "./routes/classes.routes.js";
 import reservationsRoutes from "./routes/reservations.routes.js";
-
+import cors from "cors";
 const app = express();
 
-// Middleware para que Express entienda JSON en el body de las peticiones
+app.use(cors({ origin: "http://localhost:5173" }));
+
 app.use(express.json());
 
-// Ruta de prueba para verificar que el servidor responde
 app.get("/", (req, res) => {
   res.json({
     status: "OK",
